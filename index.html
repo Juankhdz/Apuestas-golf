@@ -239,7 +239,7 @@ const copyT=t=>({...t,yds:[...t.yds],si:t.si?[...t.si]:null});
 const oneTee=()=>({id:'t'+Date.now(),name:'Blancas',cr:'',si:null,yds:Array(18).fill('')});
 const copyC=c=>({id:c.id,name:c.name,par:[...c.par],si:[...c.si],defTee:c.defTee,tees:(c.tees||[oneTee()]).map(copyT)});
 const blank=()=>Array.from({length:18},()=>[null,null,null,null]);
-const fresh=()=>({courses:CAMPOS.map(copyC),cid:CAMPOS[0].id,players:[0,1,2,3].map(()=>({n:'',h:''})),cfg:{seg:6,val:2000,mode:'full',flip:true,ten:true},partner:[1,2,3,1,2,3],scores:blank(),hole:0,view:'players'});
+const fresh=()=>({courses:CAMPOS.map(copyC),cid:CAMPOS[0].id,players:[0,1,2,3].map(()=>({n:'',h:''})),cfg:{on:true,seg:6,val:2000,mode:'full',flip:true,ten:true},partner:[1,2,3,1,2,3],scores:blank(),hole:0,view:'players'});
 let S=null;
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S||!S.scores||!S.players)S=fresh();
@@ -249,6 +249,7 @@ S.tee=S.tee||{};
 S.courses.forEach(c=>{if(!c.tees||!c.tees.length){const b=CAMPOS.find(x=>x.id===c.id);c.tees=b?b.tees.map(copyT):[oneTee()];if(b)c.defTee=b.defTee}});
 const rbBlank=()=>Array.from({length:18},()=>({p:[0,1,2,3].map(()=>({pt:null,gir:0,sd:0,sin:0})),ctp:null,x:null}));
 if(!S.rb)S.rb=rbBlank();
+if(!S.d3on){S.cfg.on=true;if(S.rcfg)S.rcfg.on=true;if(S.ccfg)S.ccfg.on=true;S.d3on=1}
 if(!S.dflip){S.cfg.flip=true;S.dflip=1}
 if(!S.d2000){if(+S.cfg.val===1000)S.cfg.val=2000;S.d2000=1}
 if(!S.rcfg)S.rcfg={on:true,base:20000,val:2000,mult:3};
@@ -295,7 +296,8 @@ const calc=h=>{
   return {s,A,B,na,nb,fA,fB,raw:nb-na,x,pts:(nb-na)*x};
 };
 const segTot=s=>{let t=0,c=0;for(let h=s*S.cfg.seg;h<(s+1)*S.cfg.seg;h++){const r=calc(h);if(r){t+=r.pts;c++}}return {t,c}};
-const totals=()=>{const m=[0,0,0,0];for(let s=0;s<nSeg();s++){const {t}=segTot(s),[A,B]=pairs(s);A.forEach(i=>m[i]+=t*S.cfg.val);B.forEach(i=>m[i]-=t*S.cfg.val)}return m};
+const vOn=()=>S.cfg.on!==false;
+const totals=()=>{const m=[0,0,0,0];if(!vOn())return m;for(let s=0;s<nSeg();s++){const {t}=segTot(s),[A,B]=pairs(s);A.forEach(i=>m[i]+=t*S.cfg.val);B.forEach(i=>m[i]-=t*S.cfg.val)}return m};
 const segText=(s,st)=>st.t===0?'Tramo empatado':`Pareja ${st.t>0?'A':'B'} gana ${Math.abs(st.t)} pts · ${money(Math.abs(st.t)*S.cfg.val)} por jugador`;
 
 // ROBIN: puntos por hoyo entre parejas; neto = puntos A − puntos B, × multiplicador base × presión
@@ -304,6 +306,7 @@ const pmult=(h,key,def)=>{let x=def;for(let k=segOf(h)*S.cfg.seg;k<=h;k++)if(S.p
 const vmult=h=>pmult(h,'v',1);
 const rmult=h=>pmult(h,'r',+S.rcfg.mult||1);
 const isLast=h=>(h+1)%S.cfg.seg===0;
+const segPlayed=s=>{let c=0;for(let h=s*S.cfg.seg;h<(s+1)*S.cfg.seg;h++)if(S.scores[h].every(v=>v!=null))c++;return c};
 const autoSins=(i,h)=>{const P=S.rb[h].p[i],n=net(i,h);return (P.pt!=null&&P.pt>=3?1:0)+(n!=null&&n>=10?1:0)};
 const rcalc=h=>{
   const s=segOf(h),[A,B]=pairs(s),R=S.rb[h],n=[0,1,2,3].map(i=>net(i,h));
@@ -362,11 +365,12 @@ const rrow=(i,h)=>{const R=S.rb[h],P=R.p[i],au=autoSins(i,h),who=esc(nm(i)),par=
   <div class="mini">Pecados<button data-r="sin" data-p="${i}" data-d="-1" aria-label="Restar pecado a ${who}">−</button><b class="num">${P.sin||0}${au?`<small>+${au}</small>`:''}</b><button data-r="sin" data-p="${i}" data-d="1" aria-label="Sumar pecado a ${who}">+</button></div>`:''}</div>`};
 function rPress(h){
   const last=isLast(h),v=vmult(h),r=rmult(h),base=+S.rcfg.mult||1,s=segOf(h),own=S.press[h];
-  const active=v>1||r>base;
+  if(!vOn()&&!S.rcfg.on){$('pressCard').innerHTML='';return}
+  const active=(vOn()&&v>1)||(S.rcfg.on&&r>base);
   const step=(k,cur,lab,min)=>`<div class="pstep"><button data-pk="${k}" data-d="-1" ${cur<=min?'disabled':''} aria-label="Bajar press">−</button><b class="num">${lab}</b><button data-pk="${k}" data-d="1" ${cur>=50?'disabled':''} aria-label="Subir press">+</button></div>`;
-  $('pressCard').innerHTML=`<details class="rb pc ${last?'lastp':''}" ${last||active?'open':''}><summary><h3>${last?`Press · último hoyo del tramo ${s+1}`:'Press'}</h3><span class="num">${[v>1?'Vegas ×'+v:'',S.rcfg.on&&r>base?'Robin ×'+r:''].filter(Boolean).join(' · ')}</span></summary>
+  $('pressCard').innerHTML=`<details class="rb pc ${last?'lastp':''}" ${last||active?'open':''}><summary><h3>${last?`Press · último hoyo del tramo ${s+1}`:'Press'}</h3><span class="num">${[vOn()&&v>1?'Vegas ×'+v:'',S.rcfg.on&&r>base?'Robin ×'+r:''].filter(Boolean).join(' · ')}</span></summary>
   <p class="mute small" style="margin:6px 0 0">${last?'El punto de este hoyo vale lo que elijan.':'Vale desde este hoyo hasta el final del tramo.'}${own.v!=null||own.r!=null?'':(active?' Viene de un press anterior.':'')}</p>
-  <div class="prw"><span>Vegas: el punto vale</span>${step('v',v,v===1?'Normal':'×'+v,1)}</div>
+  ${vOn()?`<div class="prw"><span>Vegas: el punto vale</span>${step('v',v,v===1?'Normal':'×'+v,1)}</div>`:''}
   ${S.rcfg.on?`<div class="prw"><span>Robin: el punto vale</span>${step('r',r,`×${r}${r===base?' <small>normal</small>':''}`,base)}</div>`:''}</details>`;
 }
 function rRobinCard(h){
@@ -390,9 +394,10 @@ function rCard(scroll){
   $('strip').innerHTML=S.scores.map((row,k)=>`<button data-h="${k}" class="${k===h?'cur':''} ${row.every(v=>v!=null)?'done':''} ${k&&k%S.cfg.seg===0?'ss':''}" aria-label="Hoyo ${k+1}">${k+1}</button>`).join('');
   $('hNum').innerHTML=`<small>Hoyo</small> ${h+1}`;
   $('hMeta').textContent=`Par ${CC().par[h]} · Ventaja ${SIs()[h]}${+TE().yds[h]?' · '+TE().yds[h]+' yd':''}`;
-  const team=(L,arr,num,f)=>`<div class="team ${L}"><div class="th"><span>Pareja ${L} · ${esc(names(arr))}${f?'<em class="tag">volteado</em>':''}</span><b class="num">${num??'··'}</b></div>${arr.map(i=>prow(i,h)).join('')}</div>`;
+  const team=(L,arr,num,f)=>`<div class="team ${L}"><div class="th"><span>Pareja ${L} · ${esc(names(arr))}${f?'<em class="tag">volteado</em>':''}</span>${vOn()?`<b class="num">${num??'··'}</b>`:''}</div>${arr.map(i=>prow(i,h)).join('')}</div>`;
   $('teams').innerHTML=team('A',A,r?.na,r?.fA)+team('B',B,r?.nb,r?.fB);
   const st=segTot(s);
+  $('holeRes').hidden=!vOn();
   $('holeRes').innerHTML=`<div class="big num">${S.rcfg.on?'Vegas: ':''}${r?(r.pts>0?`Pareja A gana ${r.pts} pts`:r.pts<0?`Pareja B gana ${-r.pts} pts`:'Hoyo empatado')+(r.x>1&&r.raw?` <small>(${Math.abs(r.raw)} × ${r.x})</small>`:''):'Faltan golpes por anotar'}</div><p>Tramo ${s+1} (hoyos ${segRange(s)}), ${st.c} de ${S.cfg.seg} hoyos: ${segText(s,st)}</p>`;
   rPress(h);rRobinCard(h);rCul(h);
   if(scroll){const c=$('strip').querySelector('.cur');if(c)$('strip').scrollTo({left:c.offsetLeft-$('strip').clientWidth/2+20})}
@@ -400,13 +405,13 @@ function rCard(scroll){
 }
 
 function summaryText(){
-  const m=totals();let t=`VagosBet – ${CC().name}\nPunto: ${money(S.cfg.val)}\n`;
-  for(let s=0;s<nSeg();s++){const [A,B]=pairs(s),st=segTot(s);t+=`Tramo ${s+1} (${segRange(s)}): ${names(A)} vs ${names(B)} → ${st.t===0?'empate':(st.t>0?names(A):names(B))+' +'+Math.abs(st.t)} (${st.c}/${S.cfg.seg} hoyos)\n`}
+  const m=totals();let t=`VagosBet – ${CC().name}\n`;
+  if(vOn()){t+=`\nVegas (punto ${money(S.cfg.val)}):\n`;for(let s=0;s<nSeg();s++){const [A,B]=pairs(s),st=segTot(s);t+=`Tramo ${s+1} (${segRange(s)}): ${names(A)} vs ${names(B)} → ${st.t===0?'empate':(st.t>0?names(A):names(B))+' +'+Math.abs(st.t)} (${st.c}/${S.cfg.seg} hoyos)\n`}}
   if(S.rcfg.on){t+='\nRobin:\n';for(let s=0;s<nSeg();s++){const [A,B]=pairs(s),st=rsegTot(s);t+=`Tramo ${s+1}: ${st.t===0?'empate':(st.t>0?names(A):names(B))+' +'+Math.abs(st.t)+' pts → '+money(ramt(st.t))+' c/u'}\n`}}
   const rm=rtotals(),cm=ctotals(),cs=culState();
   if(S.ccfg.on)t+=`\nCulebra: ${cs.n?`${cs.n} tres putts, la tiene ${nm(cs.holder)} → ${money(cs.val)}${S.ccfg.each?' a cada uno':' repartido'}`:'sin tres putts'}\n`;
   const tt=[0,1,2,3].map(i=>m[i]+rm[i]+cm[i]),sm2=v=>(v>0?'+':'')+money(v);
-  t+='\nConsolidado:\n'+[0,1,2,3].sort((a,b)=>tt[b]-tt[a]).map(i=>`${nm(i)}: ${sm2(tt[i])} (Vegas ${sm2(m[i])}${S.rcfg.on?', Robin '+sm2(rm[i]):''}${S.ccfg.on?', Culebra '+sm2(cm[i]):''})`).join('\n');
+  t+='\nConsolidado:\n'+[0,1,2,3].sort((a,b)=>tt[b]-tt[a]).map(i=>`${nm(i)}: ${sm2(tt[i])} (${[vOn()?'Vegas '+sm2(m[i]):'',S.rcfg.on?'Robin '+sm2(rm[i]):'',S.ccfg.on?'Culebra '+sm2(cm[i]):''].filter(Boolean).join(', ')})`).join('\n');
   const pp=payments(tt);if(pp.length)t+='\n\nPagos:\n'+pp.map(([a,b,x])=>`${nm(a)} → ${nm(b)}: ${money(x)}`).join('\n');
   return t;
   t+='\nBalance'+':\n'+[0,1,2,3].map(i=>[i,m[i]+rm[i]+cm[i]]).sort((a,b)=>b[1]-a[1]).map(([i,v])=>`${nm(i)}: ${v>0?'+':''}${money(v)}`).join('\n');
@@ -419,6 +424,7 @@ const leader=arr=>{const i=[0,1,2,3].sort((a,b)=>arr[b]-arr[a])[0];return arr[i]
 const sec=(id,title,head,body)=>`<details class="sec" data-sec="${id}" ${S.open[id]?'open':''}><summary><h2>${title}</h2><span class="sh">${head}</span></summary><div class="sb">${body}</div></details>`;
 
 function vegasHTML(){
+  if(!vOn())return sec('vegas','Vegas','Apagada','<p class="mute">La Vegas está apagada. Actívala en Inicio → Apuestas de hoy.</p>');
   const m=totals();
   let html=`<p class="mute small">Punto a ${money(S.cfg.val)}. Al cerrar cada tramo, cada jugador de la pareja perdedora paga los puntos de diferencia.</p>${bars(m)}`;
   for(let s=0;s<nSeg();s++){
@@ -433,7 +439,7 @@ function vegasHTML(){
   return sec('vegas','Vegas',leader(m),html);
 }
 function robinHTML(){
-  if(!S.rcfg.on)return sec('robin','Robin','Apagado','<p class="mute">El Robin está apagado. Actívalo en Inicio → Robin.</p>');
+  if(!S.rcfg.on)return sec('robin','Robin','Apagado','<p class="mute">El Robin está apagado. Actívalo en Inicio → Apuestas de hoy.</p>');
   const m=rtotals();
   let html=`<p class="mute small">Base ${money(+S.rcfg.base||0)} por tramo, punto a ${money(+S.rcfg.val||0)}, puntos ×${S.rcfg.mult}. Cada jugador de la pareja perdedora paga base + puntos.</p>${bars(m)}`;
   for(let s=0;s<nSeg();s++){
@@ -447,7 +453,7 @@ function robinHTML(){
   return sec('robin','Robin',leader(m),html);
 }
 function culebraHTML(){
-  if(!S.ccfg.on)return sec('cul','Culebra','Apagada','<p class="mute">La culebra está apagada. Actívala en Inicio → Culebra.</p>');
+  if(!S.ccfg.on)return sec('cul','Culebra','Apagada','<p class="mute">La culebra está apagada. Actívala en Inicio → Apuestas de hoy.</p>');
   const c=culState(),list=[];for(let h=0;h<18;h++)tps(h).forEach(i=>list.push(`<tr><td>${h+1}</td><td>${esc(nm(i))}</td></tr>`));
   const html=`<p class="mute small">${c.n?`${c.n} tres putts en la ronda. La tiene <b class="ink">${esc(nm(c.holder))}</b>: paga ${S.ccfg.each?money(c.val)+' a cada uno de los otros 3 ('+money(c.val*3)+' en total)':money(c.val)+' repartido entre los otros 3'}.`:'Nadie ha hecho tres putts.'} Empieza en ${money(+S.ccfg.start||0)} y sube ${money(+S.ccfg.inc||0)} por cada tres putts.</p>
     ${c.open.length?`<p class="warn">Falta definir quién poteó de último en el hoyo ${c.open.map(h=>h+1).join(', ')}.</p>`:''}
@@ -465,7 +471,7 @@ function settle(tot){const p=payments(tot);return p.length?`<div class="pays">${
 function rRobin(){
   const el=$('v-robin');
   const m=rtotals(),vg=totals(),cu=ctotals(),tot=m.map((v,i)=>v+vg[i]+cu[i]);
-  const parts=[['Vegas',vg,true],['Robin',m,S.rcfg.on],['Culebra',cu,S.ccfg.on]].filter(x=>x[2]);
+  const parts=[['Vegas',vg,vOn()],['Robin',m,S.rcfg.on],['Culebra',cu,S.ccfg.on]].filter(x=>x[2]);
   const order=[0,1,2,3].sort((a,b)=>tot[b]-tot[a]);
   let html=`<div class="card"><h2>Consolidado del día</h2><p class="mute small">Lo que gana o pierde cada jugador sumando ${parts.map(x=>x[0]).join(', ').replace(/, ([^,]*)$/,' y $1')}.</p>
   <div class="cons">${order.map(i=>`<div class="cr"><div class="ch"><b>${esc(nm(i))}</b><b class="num big2">${sgm(tot[i])}</b></div><div class="cd">${parts.map(x=>`<span>${x[0]} ${sgm(x[1][i])}</span>`).join('')}</div></div>`).join('')}</div>
@@ -473,11 +479,11 @@ function rRobin(){
   <button class="btn" id="copy2">Copiar resumen</button> <span id="copied2" class="mute small"></span></div>
   <div class="card"><h2>Cómo terminó cada ronda</h2><p class="mute small">Rondas de ${S.cfg.seg} hoyos. Montos por jugador.</p>`;
   for(let s=0;s<nSeg();s++){
-    const [A,B]=pairs(s),vt=segTot(s),rt=S.rcfg.on?rsegTot(s):{t:0,c:0},vA=vt.t*S.cfg.val,rA=Math.sign(rt.t)*ramt(rt.t),tA=vA+rA,done=vt.c===S.cfg.seg;
+    const [A,B]=pairs(s),vt=segTot(s),rt=S.rcfg.on?rsegTot(s):{t:0,c:0},vA=vOn()?vt.t*S.cfg.val:0,rA=Math.sign(rt.t)*ramt(rt.t),tA=vA+rA,pl=segPlayed(s),done=pl===S.cfg.seg;
     const line=(lab,st,amt)=>`<div class="rl"><span>${lab}</span><span>${!st.c?'<span class="mute">sin jugar</span>':st.t===0?'Empate':`<b class="${st.t>0?'ta':'tb'}">${st.t>0?'A':'B'}</b> +${Math.abs(st.t)} pts · ${money(Math.abs(amt))}`}</span></div>`;
-    html+=`<div class="tr"><div class="ch"><h3>Ronda ${s+1} · hoyos ${segRange(s)}</h3><span class="mute small">${done?'Terminada':vt.c?`${vt.c} de ${S.cfg.seg} hoyos`:'Por jugar'}</span></div>
+    html+=`<div class="tr"><div class="ch"><h3>Ronda ${s+1} · hoyos ${segRange(s)}</h3><span class="mute small">${done?'Terminada':pl?`${pl} de ${S.cfg.seg} hoyos`:'Por jugar'}</span></div>
     <p class="small" style="margin:4px 0 6px"><span class="ta">A: ${esc(names(A))}</span> vs <span class="tb">B: ${esc(names(B))}</span></p>
-    ${line('Vegas',vt,vA)}${S.rcfg.on?line('Robin',rt,rA):''}
+    ${vOn()?line('Vegas',vt,vA):''}${S.rcfg.on?line('Robin',rt,rA):''}
     <div class="rl tot"><span>Resultado</span><span>${tA===0?'Quedan a mano':`Gana <b class="${tA>0?'ta':'tb'}">${esc(names(tA>0?A:B))}</b> · ${money(Math.abs(tA))} c/u`}</span></div></div>`;
   }
   html+=`</div>`;
@@ -502,24 +508,27 @@ function rPlayers(){
   ${S.players.map((p,i)=>`<div class="pl"><input id="pn${i}" data-k="n" data-i="${i}" value="${esc(p.n)}" placeholder="Jugador ${i+1}" autocomplete="off" aria-label="Nombre jugador ${i+1}"><input id="ph${i}" data-k="h" data-i="${i}" type="number" inputmode="numeric" step="1" value="${esc(p.h)}" placeholder="0" aria-label="Handicap jugador ${i+1}"></div>`).join('')}
   <p class="mute small">Usa el handicap de juego del día; si es de más, escríbelo negativo (−2). Las parejas se arman más abajo.</p>
   <button class="btn" id="go">Ir a la tarjeta</button></div>
-  <div class="card"><h2>Reglas</h2>
-  <label class="f">Valor del punto (COP)<input id="val" type="number" inputmode="numeric" min="0" step="100" value="${c.val}"></label>
-  <div class="f">Las parejas cambian cada<div class="seg">${[6,3].map(n=>`<label><input type="radio" name="seg" value="${n}" ${c.seg===n?'checked':''}><span>${n} hoyos</span></label>`).join('')}</div></div>
-  <label class="f">Handicap<select id="mode"><option value="full" ${c.mode==='full'?'selected':''}>Completo: cada uno con su handicap</option><option value="diff" ${c.mode==='diff'?'selected':''}>Diferencia con el más bajo</option></select></label>
+  <div class="card"><h2>Apuestas de hoy</h2><p class="mute small">Activa solo las que van a jugar.</p>
+  <label class="tg"><input type="checkbox" id="von" ${vOn()?'checked':''}><span><b>Vegas</b> · número de dos dígitos por pareja</span></label>
+  <label class="tg"><input type="checkbox" id="ron" ${S.rcfg.on?'checked':''}><span><b>Robin</b> · puntos por hoyo entre parejas</span></label>
+  <label class="tg"><input type="checkbox" id="con" ${S.ccfg.on?'checked':''}><span><b>Culebra</b> · se cuenta sola con los tres putts</span></label></div>
+  <div class="card"><h2>Reglas para las Vegas</h2>
+  <label class="f">Vegas: valor del punto (COP)<input id="val" type="number" inputmode="numeric" min="0" step="100" value="${c.val}"></label>
   <p class="mute small">Si un jugador hace 10 o más neto, la decena pasa al número del compañero: 6 y 12 = 72.</p>
   <label class="tg"><input type="checkbox" id="flip" ${c.flip?'checked':''}><span>Birdie voltea: si una pareja hace birdie gross (sin restar ventaja) y la otra no, el número de la otra se escribe al revés (mayor primero)</span></label></div>
   <div class="card"><h2>Robin</h2>
-  <label class="tg"><input type="checkbox" id="ron" ${S.rcfg.on?'checked':''}><span>Jugar Robin con las mismas parejas del Vegas</span></label>
   <label class="f">Base por tramo (COP)<input id="rbase" type="number" inputmode="numeric" min="0" step="1000" value="${S.rcfg.base}"></label>
   <label class="f">Valor del punto (COP)<input id="rval" type="number" inputmode="numeric" min="0" step="100" value="${S.rcfg.val}"></label>
   <label class="f">Cada punto vale<select id="rmult">${[1,2,3,4].map(k=>`<option value="${k}" ${+S.rcfg.mult===k?'selected':''}>×${k}${k===3?' (triplicado)':''}</option>`).join('')}</select></label>
   <p class="mute small">Puntos por hoyo: mejor neto, suma de netos, putts, closest (solo en par 3 y si hace par), birdie gross (1 por jugador), sandy par, regulación (1 por jugador) y 1 por cada pecado del rival. Los 3 putts y el doble dígito neto se cuentan solos; los demás pecados se suman a mano.</p></div>
   <div class="card"><h2>Culebra</h2>
-  <label class="tg"><input type="checkbox" id="con" ${S.ccfg.on?'checked':''}><span>Jugar la culebra (se cuenta sola con los putts)</span></label>
   <label class="f">Valor inicial (COP)<input id="cstart" type="number" inputmode="numeric" min="0" step="1000" value="${S.ccfg.start}"></label>
   <label class="f">Sube por cada tres putts (COP)<input id="cinc" type="number" inputmode="numeric" min="0" step="1000" value="${S.ccfg.inc}"></label>
   <label class="f">Quien la tiene al final paga<select id="ceach"><option value="1" ${S.ccfg.each?'selected':''}>El valor a cada uno de los otros 3</option><option value="0" ${S.ccfg.each?'':'selected'}>El valor repartido entre los otros 3</option></select></label></div>
-  <div class="card"><h2>Parejas por tramo</h2><div id="pairs"></div></div>
+  <div class="card"><h2>Parejas y handicap</h2>
+  <div class="f">Las parejas cambian cada<div class="seg">${[6,3].map(n=>`<label><input type="radio" name="seg" value="${n}" ${c.seg===n?'checked':''}><span>${n} hoyos</span></label>`).join('')}</div></div>
+  <label class="f">Handicap<select id="mode"><option value="full" ${c.mode==='full'?'selected':''}>Completo: cada uno con su handicap</option><option value="diff" ${c.mode==='diff'?'selected':''}>Diferencia con el más bajo</option></select></label>
+  <div id="pairs"></div></div>
   <div class="card"><h2>Nueva ronda</h2><p class="mute small">Borra todos los golpes, putts y puntos de la ronda anterior. Conserva jugadores, campo y reglas.</p><button class="btn danger" id="reset">Borrar y empezar ronda nueva</button></div>`;
   rPairs();
 }
@@ -614,6 +623,7 @@ P.addEventListener('change',e=>{
   else if(t.id==='tsel'){S.tee[S.cid]=t.value;$('tinfo').textContent=teeInfo()}
   else if(t.name==='seg'){S.cfg.seg=+t.value;rPairs()}
   else if(t.id==='mode')S.cfg.mode=t.value;
+  else if(t.id==='von')S.cfg.on=t.checked;
   else if(t.id==='ron')S.rcfg.on=t.checked;
   else if(t.id==='con')S.ccfg.on=t.checked;
   else if(t.id==='ceach')S.ccfg.each=t.value==='1';
