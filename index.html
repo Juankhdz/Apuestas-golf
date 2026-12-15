@@ -239,7 +239,7 @@ const copyT=t=>({...t,yds:[...t.yds],si:t.si?[...t.si]:null});
 const oneTee=()=>({id:'t'+Date.now(),name:'Blancas',cr:'',si:null,yds:Array(18).fill('')});
 const copyC=c=>({id:c.id,name:c.name,par:[...c.par],si:[...c.si],defTee:c.defTee,tees:(c.tees||[oneTee()]).map(copyT)});
 const blank=()=>Array.from({length:18},()=>[null,null,null,null]);
-const fresh=()=>({courses:CAMPOS.map(copyC),cid:CAMPOS[0].id,players:[0,1,2,3].map(()=>({n:'',h:''})),cfg:{seg:6,val:2000,mode:'full',flip:false,ten:true},partner:[1,2,3,1,2,3],scores:blank(),hole:0,view:'players'});
+const fresh=()=>({courses:CAMPOS.map(copyC),cid:CAMPOS[0].id,players:[0,1,2,3].map(()=>({n:'',h:''})),cfg:{seg:6,val:2000,mode:'full',flip:true,ten:true},partner:[1,2,3,1,2,3],scores:blank(),hole:0,view:'players'});
 let S=null;
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S||!S.scores||!S.players)S=fresh();
@@ -249,6 +249,7 @@ S.tee=S.tee||{};
 S.courses.forEach(c=>{if(!c.tees||!c.tees.length){const b=CAMPOS.find(x=>x.id===c.id);c.tees=b?b.tees.map(copyT):[oneTee()];if(b)c.defTee=b.defTee}});
 const rbBlank=()=>Array.from({length:18},()=>({p:[0,1,2,3].map(()=>({pt:null,gir:0,sd:0,sin:0})),ctp:null,x:null}));
 if(!S.rb)S.rb=rbBlank();
+if(!S.dflip){S.cfg.flip=true;S.dflip=1}
 if(!S.d2000){if(+S.cfg.val===1000)S.cfg.val=2000;S.d2000=1}
 if(!S.rcfg)S.rcfg={on:true,base:20000,val:2000,mult:3};
 const pBlank=()=>Array.from({length:18},()=>({v:null,r:null}));
