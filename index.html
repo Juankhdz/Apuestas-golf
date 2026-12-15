@@ -309,6 +309,8 @@ const rcalc=h=>{
   rows.push([0,1,2,3].every(i=>pt(i)!=null)?['Putts',...win(sm(A,pt),sm(B,pt))]:['Putts (faltan)',0,0]);
   const ctpOk=R.ctp!=null&&S.scores[h][R.ctp]!=null&&S.scores[h][R.ctp]<=+CC().par[h]; // solo vale si hace par o mejor (gross)
   if(+CC().par[h]===3)rows.push(['Closest to pin',ctpOk&&A.includes(R.ctp)?1:0,ctpOk&&B.includes(R.ctp)?1:0]); // solo en par 3
+  const bird=i=>S.scores[h][i]<+CC().par[h]?1:0; // birdie gross o mejor: 1 punto por jugador
+  rows.push(['Birdies',sm(A,bird),sm(B,bird)]);
   rows.push(['Sandy par',sm(A,i=>R.p[i].sd?1:0),sm(B,i=>R.p[i].sd?1:0)]);
   rows.push(['Regulación',sm(A,i=>R.p[i].gir?1:0),sm(B,i=>R.p[i].gir?1:0)]);
   const sins=i=>autoSins(i,h)+(R.p[i].sin||0);
@@ -334,7 +336,7 @@ function rCul(h){
   const c=culState(h),t=tps(h);
   el.innerHTML=`<div class="rb cul"><div class="rbh"><h3>Culebra</h3><b class="num">${money(c.val)}</b></div>
   <p class="mute small" style="margin:4px 0 0">${c.n?`${c.n} tres putts hasta el hoyo ${h+1} · la tiene <b class="ink">${esc(nm(c.holder))}</b>`:'Nadie ha hecho tres putts todavía.'}</p>
-  ${t.length>1?`<div class="f2">${t.length} hicieron tres putts aquí: ¿quién pateó de último?<div class="chips">${t.map(i=>`<button class="chip2 ${(S.cul[h]??t[t.length-1])===i&&S.cul[h]!=null?'on':''}" data-cul="${i}">${esc(nm(i))}</button>`).join('')}</div>${S.cul[h]==null?'<p class="warn" style="margin:8px 0 0">Elige quién se queda con la culebra.</p>':''}</div>`:''}</div>`;
+  ${t.length>1?`<div class="f2">${t.length} hicieron tres putts aquí: ¿quién poteó de último?<div class="chips">${t.map(i=>`<button class="chip2 ${(S.cul[h]??t[t.length-1])===i&&S.cul[h]!=null?'on':''}" data-cul="${i}">${esc(nm(i))}</button>`).join('')}</div>${S.cul[h]==null?'<p class="warn" style="margin:8px 0 0">Elige quién se queda con la culebra.</p>':''}</div>`:''}</div>`;
 }
 
 function rHead(){
@@ -443,7 +445,7 @@ function culebraHTML(){
   if(!S.ccfg.on)return sec('cul','Culebra','Apagada','<p class="mute">La culebra está apagada. Actívala en Inicio → Culebra.</p>');
   const c=culState(),list=[];for(let h=0;h<18;h++)tps(h).forEach(i=>list.push(`<tr><td>${h+1}</td><td>${esc(nm(i))}</td></tr>`));
   const html=`<p class="mute small">${c.n?`${c.n} tres putts en la ronda. La tiene <b class="ink">${esc(nm(c.holder))}</b>: paga ${S.ccfg.each?money(c.val)+' a cada uno de los otros 3 ('+money(c.val*3)+' en total)':money(c.val)+' repartido entre los otros 3'}.`:'Nadie ha hecho tres putts.'} Empieza en ${money(+S.ccfg.start||0)} y sube ${money(+S.ccfg.inc||0)} por cada tres putts.</p>
-    ${c.open.length?`<p class="warn">Falta definir quién pateó de último en el hoyo ${c.open.map(h=>h+1).join(', ')}.</p>`:''}
+    ${c.open.length?`<p class="warn">Falta definir quién poteó de último en el hoyo ${c.open.map(h=>h+1).join(', ')}.</p>`:''}
     ${list.length?`<table><thead><tr><th>Hoyo</th><th>Tres putts</th></tr></thead><tbody>${list.join('')}</tbody></table>`:''}`;
   return sec('cul','Culebra',c.n?`${money(c.val)} · la tiene ${esc(nm(c.holder))}`:'Sin tres putts',html);
 }
@@ -506,7 +508,7 @@ function rPlayers(){
   <label class="f">Base por tramo (COP)<input id="rbase" type="number" inputmode="numeric" min="0" step="1000" value="${S.rcfg.base}"></label>
   <label class="f">Valor del punto (COP)<input id="rval" type="number" inputmode="numeric" min="0" step="100" value="${S.rcfg.val}"></label>
   <label class="f">Cada punto vale<select id="rmult">${[1,2,3,4].map(k=>`<option value="${k}" ${+S.rcfg.mult===k?'selected':''}>×${k}${k===3?' (triplicado)':''}</option>`).join('')}</select></label>
-  <p class="mute small">Puntos por hoyo: mejor neto, suma de netos, putts, closest (solo en par 3 y si hace par), sandy par, regulación (1 por jugador) y 1 por cada pecado del rival. Los 3 putts y el doble dígito neto se cuentan solos; los demás pecados se suman a mano.</p></div>
+  <p class="mute small">Puntos por hoyo: mejor neto, suma de netos, putts, closest (solo en par 3 y si hace par), birdie gross (1 por jugador), sandy par, regulación (1 por jugador) y 1 por cada pecado del rival. Los 3 putts y el doble dígito neto se cuentan solos; los demás pecados se suman a mano.</p></div>
   <div class="card"><h2>Culebra</h2>
   <label class="tg"><input type="checkbox" id="con" ${S.ccfg.on?'checked':''}><span>Jugar la culebra (se cuenta sola con los putts)</span></label>
   <label class="f">Valor inicial (COP)<input id="cstart" type="number" inputmode="numeric" min="0" step="1000" value="${S.ccfg.start}"></label>
