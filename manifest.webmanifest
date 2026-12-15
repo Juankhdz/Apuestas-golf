@@ -1,7 +1,7 @@
 {
-  "name": "Apuestas de golf",
-  "short_name": "Apuestas golf",
-  "description": "Vegas, Robin y Culebra para golf. Powered by CONEXATRACK.",
+  "name": "VagosBet",
+  "short_name": "VagosBet",
+  "description": "Apuestas de golf del Casino Los Vagos del Golf: Vegas, Robin y Culebra. Powered by CONEXA TRACK.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
