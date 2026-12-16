@@ -88,6 +88,8 @@ header p{margin:2px 0 0;color:#cfe8da;font-size:15px}
 .rl{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:15px}.rl span:last-child{text-align:right}
 .rl.tot{border-bottom:0;font-weight:600}
 .pl.pl3{grid-template-columns:minmax(0,1fr) 84px 44px}.yo{display:flex;align-items:center;justify-content:center;min-height:46px}.yo input{width:22px;height:22px;accent-color:var(--green)}
+.grand{background:var(--green);color:#fff;border-radius:16px;padding:16px;margin:14px 0 6px}.grand h2{margin:0;font-size:24px}.grand .num{font-size:34px;white-space:nowrap}
+.grand .mute{color:#cfe8da}.grand .rl{border-bottom-color:rgba(255,255,255,.25)}.grand .tpos{color:#9be7b9}.grand .tneg{color:#ffb4ad}.grand .num .tpos,.grand .num .tneg{color:inherit}
 .mmc{border-top:1px solid var(--line);padding:12px 0;margin-top:8px}.mmc.me{border-top:0;margin-top:0}
 .mmg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.mmg label{font-size:13px;font-weight:600;color:var(--mute)}.mmg input{margin-top:3px;padding:0 8px;color:var(--ink);font-weight:500}.mmg .w2{grid-column:span 2}
 .mmt td:nth-child(n+2),.mmt th:nth-child(n+2){text-align:center}.mmt td:last-child{font-weight:600}
@@ -433,6 +435,7 @@ function summaryText(){
   const tt=[0,1,2,3].map(i=>m[i]+rm[i]+cm[i]),sm2=v=>(v>0?'+':'')+money(v);
   t+='\nConsolidado:\n'+[0,1,2,3].sort((a,b)=>tt[b]-tt[a]).map(i=>`${nm(i)}: ${sm2(tt[i])} (${[vOn()?'Vegas '+sm2(m[i]):'',S.rcfg.on?'Robin '+sm2(rm[i]):'',S.ccfg.on?'Culebra '+sm2(cm[i]):''].filter(Boolean).join(', ')})`).join('\n');
   const pp=payments(tt);if(pp.length)t+='\n\nPagos:\n'+pp.map(([a,b,x])=>`${nm(a)} → ${nm(b)}: ${money(x)}${S.paid[a+'>'+b]?' ✓ pagado':''}`).join('\n');
+  {const i=S.me>=0?S.me:0,g=(vOn()?m[i]:0)+rm[i]+cm[i]+mmTotal();t+=`\n\nMi gran total (${nm(i)}): ${g>0?'+':''}${money(g)}`}
   if(S.mm.on&&S.mm.riv.length)t+='\n\nMi mano a mano:\n'+S.mm.riv.map((r,k)=>{const R=mmRes(r);return `${rname(r,k)}: ${R.pts>0?'+':''}${R.pts} pts → ${R.amt>0?'+':''}${money(R.amt)}${r.paid&&R.amt?' ✓ pagado':''}`}).join('\n')+`\nTotal: ${mmTotal()>0?'+':''}${money(mmTotal())}`;
   return t;
   t+='\nBalance'+':\n'+[0,1,2,3].map(i=>[i,m[i]+rm[i]+cm[i]]).sort((a,b)=>b[1]-a[1]).map(([i,v])=>`${nm(i)}: ${v>0?'+':''}${money(v)}`).join('\n');
@@ -516,8 +519,18 @@ function mmHTML(){
   return sec('mm','Mano a mano',S.mm.riv.length?sgm(mmTotal()):'Sin jugadores',html);
 }
 const mmTotText=()=>S.mm.riv.length?`Total mano a mano: ${sgm(mmTotal())}`:'Agrega los jugadores con los que apuestas.';
-function mmRefresh(){S.mm.riv.forEach((r,k)=>{const el=$('mmr'+k);if(el)el.innerHTML=mmResHTML(r,k);const pb=$('mmp'+k);if(pb)pb.innerHTML=mmPaidBtn(r,k)});const t=$('mmTot');if(t)t.innerHTML=mmTotText();const h=document.querySelector('[data-sec="mm"] .sh');if(h)h.innerHTML=S.mm.riv.length?sgm(mmTotal()):'Sin jugadores'}
-function rVegas(){$('v-vegas').innerHTML=vegasHTML()+robinHTML()+culebraHTML()+mmHTML()}
+function mmRefresh(){grandRefresh();S.mm.riv.forEach((r,k)=>{const el=$('mmr'+k);if(el)el.innerHTML=mmResHTML(r,k);const pb=$('mmp'+k);if(pb)pb.innerHTML=mmPaidBtn(r,k)});const t=$('mmTot');if(t)t.innerHTML=mmTotText();const h=document.querySelector('[data-sec="mm"] .sh');if(h)h.innerHTML=S.mm.riv.length?sgm(mmTotal()):'Sin jugadores'}
+// Gran total: lo mío en el grupo (Vegas + Robin + Culebra del jugador marcado como "Yo") + mi mano a mano
+function grandHTML(){
+  const i=S.me>=0?S.me:0,vg=totals()[i],rb=rtotals()[i],cu=ctotals()[i],mm=mmTotal();
+  const rows=[['Vegas',vg,vOn()],['Robin',rb,S.rcfg.on],['Culebra',cu,S.ccfg.on],['Mano a mano',mm,S.mm.on]].filter(x=>x[2]);
+  const tot=rows.reduce((t,x)=>t+x[1],0);
+  return `<div class="grand"><div class="ch"><h2>Tu gran total</h2><b class="num">${sgm(tot)}</b></div>
+  <p class="mute small" style="margin:2px 0 8px">${esc(nm(i))} · todas tus apuestas del día</p>
+  ${rows.map(x=>`<div class="rl"><span>${x[0]}</span><span>${sgm(x[1])}</span></div>`).join('')}</div>`;
+}
+function grandRefresh(){const g=document.querySelector('#v-vegas .grand');if(g)g.outerHTML=grandHTML()}
+function rVegas(){$('v-vegas').innerHTML=vegasHTML()+robinHTML()+culebraHTML()+mmHTML()+grandHTML()}
 
 // Pagos mínimos: los que pierden le pagan a los que ganan
 function payments(tot){const d=tot.map((v,i)=>({i,v:Math.round(v)})),out=[];
