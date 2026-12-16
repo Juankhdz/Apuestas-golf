@@ -228,23 +228,33 @@ const CAMPOS=[
     {id:'blanca',name:'Blancas',cr:69.9,si:null,yds:[409,511,183,403,397,158,482,497,211,381,421,546,199,378,395,185,432,491]},
     {id:'amarilla',name:'Amarillas',cr:67.0,si:null,yds:[361,465,174,390,361,148,468,447,199,375,374,480,138,322,360,176,379,438]},
     {id:'roja',name:'Rojas',cr:72.5,si:null,yds:[350,440,150,360,350,135,456,430,170,370,350,465,135,300,345,150,360,425]}]},
-  {id:'rancho',name:'El Rancho',par:[4, 4, 4, 4, 4, 5, 4, 4, 3, 4, 5, 3, 4, 5, 4, 3, 4, 4],si:[9, 7, 5, 11, 1, 15, 3, 17, 13, 8, 12, 14, 2, 4, 6, 10, 16, 18],defTee:'azul',note:'Datos de Hole19, que solo publica una salida. Agrega las demás desde la tarjeta.',tees:[
-    {id:'azul',name:'Azules',cr:'',si:null,yds:[335,345,322,373,411,450,386,276,166,358,513,204,370,527,331,202,325,326]}]},
+  {id:'rancho',name:'El Rancho',ver:2,par:[4,4,4,4,4,5,4,4,3,4,5,3,4,5,4,3,4,4],si:[7,9,5,11,1,15,3,17,13,8,12,10,4,2,14,6,18,16],defTee:'blanca',note:'Cargado de la tarjeta oficial del club. Cada salida tiene su propia fila de ventajas; las generales son las de blancas.',tees:[
+    {id:'azul',name:'Azules',cr:73.6,si:[9,7,5,11,1,15,3,17,13,8,12,14,2,4,6,10,16,18],yds:[366,377,352,408,449,492,422,302,182,392,561,233,405,576,362,221,355,357]},
+    {id:'blanca',name:'Blancas',cr:70.5,si:null,yds:[350,355,330,381,439,467,401,285,170,368,535,202,390,557,339,205,334,336]},
+    {id:'amarilla',name:'Amarillas',cr:73.8,si:[9,5,7,11,3,13,1,17,15,16,6,14,8,2,10,12,4,18],yds:[332,343,315,326,343,448,329,274,157,308,463,172,329,452,324,189,320,226]},
+    {id:'roja',name:'Rojas',cr:68.1,si:[11,7,5,13,3,17,1,15,9,14,12,8,10,2,6,4,16,18],yds:[329,338,310,321,338,441,324,271,153,303,458,160,324,442,320,175,317,224]}]},
   {id:'sabana',name:'La Sabana',par:[5, 4, 4, 4, 4, 3, 4, 3, 5, 5, 4, 3, 4, 3, 5, 4, 3, 4],si:[5, 13, 1, 11, 7, 17, 9, 15, 3, 4, 10, 18, 6, 14, 2, 12, 16, 8],defTee:'blanca',note:'Ventajas de GolfPass y Hole19 (coinciden). Par 71.',tees:[
     {id:'azul',name:'Azules',cr:70.3,si:null,yds:[524,367,381,349,357,226,451,164,499,552,374,165,364,176,531,359,163,362]},
     {id:'blanca',name:'Blancas',cr:66.9,si:null,yds:[507,353,361,316,342,206,412,144,485,535,351,146,347,163,485,324,137,340]},
-    {id:'roja',name:'Rojas',cr:70.6,si:null,yds:[489,320,355,308,328,188,391,124,471,517,328,136,337,143,467,287,113,300]}]}
+    {id:'roja',name:'Rojas',cr:70.6,si:null,yds:[489,320,355,308,328,188,391,124,471,517,328,136,337,143,467,287,113,300]}]},
+  {id:'pueblo',name:'Pueblo Viejo',par:[5,3,4,4,4,4,5,3,4,4,3,4,5,4,3,4,4,5],si:[14,18,2,10,6,12,16,8,4,13,5,11,3,9,17,7,15,1],defTee:'c66',note:'Cargado de tu tarjeta. La salida Campo 51 usa su propia fila de ventajas (la azul de la tarjeta).',tees:[
+    {id:'c75',name:'Campo 75',cr:74.9,si:null,yds:[527,194,503,384,401,390,564,255,510,393,223,437,566,429,184,472,446,584]},
+    {id:'c71',name:'Campo 71',cr:71.8,si:null,yds:[506,180,461,372,380,367,557,216,438,370,210,425,549,408,177,459,420,578]},
+    {id:'c66',name:'Campo 66',cr:70.3,si:null,yds:[478,163,425,357,347,340,539,183,408,345,183,386,530,386,170,421,403,517]},
+    {id:'c60',name:'Campo 60',cr:67.0,si:null,yds:[453,146,376,318,311,301,507,154,386,330,139,364,491,367,148,383,385,467]},
+    {id:'c51',name:'Campo 51',cr:63.1,si:[8,14,6,12,2,10,16,18,4,7,13,17,5,9,15,3,11,1],yds:[379,139,322,262,257,266,478,125,324,312,100,218,430,321,148,329,300,436]}]}
 ];
 const copyT=t=>({...t,yds:[...t.yds],si:t.si?[...t.si]:null});
 const oneTee=()=>({id:'t'+Date.now(),name:'Blancas',cr:'',si:null,yds:Array(18).fill('')});
-const copyC=c=>({id:c.id,name:c.name,par:[...c.par],si:[...c.si],defTee:c.defTee,tees:(c.tees||[oneTee()]).map(copyT)});
+const copyC=c=>({id:c.id,ver:c.ver,name:c.name,par:[...c.par],si:[...c.si],defTee:c.defTee,tees:(c.tees||[oneTee()]).map(copyT)});
 const blank=()=>Array.from({length:18},()=>[null,null,null,null]);
 const fresh=()=>({courses:CAMPOS.map(copyC),cid:CAMPOS[0].id,players:[0,1,2,3].map(()=>({n:'',h:''})),cfg:{on:true,seg:6,val:2000,mode:'full',flip:true,ten:true},partner:[1,2,3,1,2,3],scores:blank(),hole:0,view:'players'});
 let S=null;
 try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S||!S.scores||!S.players)S=fresh();
 if(!S.courses){const o=S.course||{};S.courses=[{...copyC(CAMPOS[0]),...(o.par?{par:o.par,si:o.si}:{})}];S.cid=CAMPOS[0].id;delete S.course}
-CAMPOS.forEach(c=>{if(!S.courses.some(x=>x.id===c.id))S.courses.push(copyC(c))});
+// Campos incluidos: si traen versión nueva, reemplazan la copia guardada
+CAMPOS.forEach(c=>{const k=S.courses.findIndex(x=>x.id===c.id);if(k<0)S.courses.push(copyC(c));else if((c.ver||1)!==(S.courses[k].ver||1))S.courses[k]=copyC(c)});
 S.tee=S.tee||{};
 S.courses.forEach(c=>{if(!c.tees||!c.tees.length){const b=CAMPOS.find(x=>x.id===c.id);c.tees=b?b.tees.map(copyT):[oneTee()];if(b)c.defTee=b.defTee}});
 const rbBlank=()=>Array.from({length:18},()=>({p:[0,1,2,3].map(()=>({pt:null,gir:0,sd:0,sin:0})),ctp:null,x:null}));
